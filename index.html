@@ -1,407 +1,444 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Save, Upload, Printer, BookText, ClipboardList, LayoutTemplate, ChevronRight, Lightbulb, Download } from 'lucide-react';
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>영화연구학교 교수학습과정안 작성기</title>
+    
+    <!-- Tailwind CSS (스타일링) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel (브라우저에서 JSX를 바로 실행하게 해줌) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-const LEARNING_MODELS = {
-  '감상': [{ step: '매체 주제 인식하기' }, { step: '매체 장면 탐색하기' }, { step: '매체 의미 해석하기' }, { step: '매체 의미 확장하기' }],
-  '제작': [{ step: '매체 주제 설정하기' }, { step: '매체 제작 계획 세우기' }, { step: '매체 제작하기' }, { step: '성찰 및 공유하기' }],
-  '체험': [{ step: '매체 체험 주제 인식하기' }, { step: '매체 체험 활동 계획하기' }, { step: '매체 체험하기' }, { step: '매체 체험 확장하기' }]
-};
-
-const ACTIVITY_EXAMPLES = {
-  '감상': {
-    '매체 주제 인식하기': { teacher: '• 영화 포스터나 예고편을 제시하여 학습 동기 유발하기\n• 감상 목적 및 관점 제시하기', student: '• 포스터와 예고편을 보고 영화의 줄거리 예상해보기\n• 감상 관점 확인하기' },
-    '매체 장면 탐색하기': { teacher: '• 핵심 장면을 제시하며 질문하기\n• 카메라 각도, 조명, 소리 등 시각/청각 요소 탐색 안내하기', student: '• 인상 깊었던 장면을 선택하고 그 이유 말하기\n• 인물의 표정과 행동 변화 관찰하기' },
-    '매체 의미 해석하기': { teacher: '• 등장인물의 행동이 주는 메시지에 대해 모둠 토의 안내하기\n• 다양한 해석을 존중하도록 지도하기', student: '• 모둠원들과 영화의 주제와 상징적 의미에 대해 토의하기\n• 자신의 관점과 친구의 관점 비교하기' },
-    '매체 의미 확장하기': { teacher: '• 영화 속 주제를 우리의 일상생활과 연결 짓도록 발문하기\n• 감상 결과 정리 안내하기', student: '• 감상 후 느낀 점을 다양한 방식(글, 그림 등)으로 표현하고 발표하기' }
-  },
-  '제작': {
-    '매체 주제 설정하기': { teacher: '• 주변의 다양한 소재 브레인스토밍 안내하기\n• 영화 제작 목적과 과제 안내하기', student: '• 모둠별 회의를 통해 영화 주제 정하기\n• 전달하고자 하는 핵심 메시지 설정하기' },
-    '매체 제작 계획 세우기': { teacher: '• 이야기 3단 구조(처음-가운데-끝) 구상 안내하기\n• 스토리보드 양식 제공 및 작성법 설명하기', student: '• 스토리보드 및 촬영 계획 작성하기\n• 모둠원 간 역할(감독, 배우, 촬영 등) 분담하기' },
-    '매체 제작하기': { teacher: '• 태블릿 PC 등 촬영 장비 활용법 안내하기\n• 촬영 시 안전 유의사항 지도하기', student: '• 계획에 따라 연기 및 영상 촬영하기\n• 필요한 소리와 배경음악 편집하기' },
-    '성찰 및 공유하기': { teacher: '• 학급 작품 상영회 운영하기\n• 상호 피드백을 위한 평가 기준 안내하기', student: '• 완성된 작품 감상 및 소감 나누기\n• 제작 과정에서 겪은 어려움과 배운 점 성찰하기' }
-  },
-  '체험': {
-    '매체 체험 주제 인식하기': { teacher: '• 방문할 영화 문화 공간(영화제, 영화관 등) 소개하기\n• 체험 활동의 목적 안내하기', student: '• 체험 장소 및 관련 직업 사전 조사하기\n• 체험 활동 중 알아보고 싶은 질문 만들기' },
-    '매체 체험 활동 계획하기': { teacher: '• 올바른 관람 예절 및 안전 수칙 지도하기\n• 모둠별 체험 미션 부여하기', student: '• 체험 활동 계획서 작성하기\n• 모둠 내 역할 정하기 및 규칙 확인하기' },
-    '매체 체험하기': { teacher: '• 현장 인솔 및 활동 진행 상황 점검하기\n• 시설물 관찰 및 직업군 탐색 활동 안내하기', student: '• 영화 관람 및 체험 공간 탐방하기\n• 현장 활동 내용 관찰 및 기록(사진 촬영 등)하기' },
-    '매체 체험 확장하기': { teacher: '• 체험 후 경험을 공유할 수 있는 토의 시간 마련하기\n• 다음 학습(감상, 제작)과의 연계 안내하기', student: '• 체험을 통해 새롭게 알게 된 점 공유하기\n• 결과 보고서 작성 및 모둠별 발표하기' }
-  }
-};
-
-const App = () => {
-  const [lessonData, setLessonData] = useState({
-    domain: '감상', grade: '5학년', semester: '1학기', subject: '국어',
-    unit: '', date: '', target: '', teacher: '', objective: '', intention: '',
-    evaluation: { standard: '', methods: { good: '', normal: '', try: '' } },
-    learningActivities: LEARNING_MODELS['감상'].map(model => ({ ...model, teacherActivity: '', studentActivity: '' }))
-  });
-
-  const [activeTab, setActiveTab] = useState('overview');
-  const [showExamples, setShowExamples] = useState({});
-  const fileInputRef = useRef(null);
-
-  // Update activities when domain changes
-  useEffect(() => {
-    const currentModels = LEARNING_MODELS[lessonData.domain];
-    setLessonData(prev => ({
-      ...prev,
-      learningActivities: currentModels.map(model => ({ ...model, teacherActivity: '', studentActivity: '' }))
-    }));
-    setShowExamples({}); // Reset examples toggle state
-  }, [lessonData.domain]);
-
-  const handleInputChange = (field, value) => {
-    setLessonData(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleNestedInputChange = (category, field, value) => {
-    setLessonData(prev => ({
-      ...prev,
-      [category]: { ...prev[category], [field]: value }
-    }));
-  };
-
-  const handleEvalMethodChange = (level, value) => {
-    setLessonData(prev => ({
-      ...prev,
-      evaluation: {
-        ...prev.evaluation,
-        methods: { ...prev.evaluation.methods, [level]: value }
-      }
-    }));
-  };
-
-  const handleActivityChange = (index, field, value) => {
-    const newActs = [...lessonData.learningActivities];
-    newActs[index][field] = value;
-    setLessonData(prev => ({ ...prev, learningActivities: newActs }));
-  };
-
-  const appendExample = (index, field, text) => {
-    const currentText = lessonData.learningActivities[index][field];
-    const newText = currentText ? `${currentText}\n\n${text}` : text;
-    handleActivityChange(index, field, newText);
-  };
-
-  const triggerPrint = () => window.print();
-
-  const exportToJson = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(lessonData));
-    const downloadAnchorNode = document.createElement('a');
-    downloadAnchorNode.setAttribute("href", dataStr);
-    downloadAnchorNode.setAttribute("download", "영화수업_과정안.json");
-    document.body.appendChild(downloadAnchorNode);
-    downloadAnchorNode.click();
-    downloadAnchorNode.remove();
-  };
-
-  const importFromJson = (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const importedData = JSON.parse(e.target.result);
-          setLessonData(importedData);
-        } catch (error) {
-          console.error("파일 파싱 오류", error);
+    <style>
+        @media print {
+            @page { size: A4; margin: 0; }
+            body { background: white; }
+            .print-hidden { display: none !important; }
         }
-      };
-      reader.readAsText(file);
-    }
-  };
+        .custom-scrollbar::-webkit-scrollbar { height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans">
+    <div id="root"></div>
 
-  return (
-    <div className="flex flex-col h-screen bg-slate-100 font-sans">
-      {/* Top Navigation Bar */}
-      <header className="bg-slate-900 text-white p-4 flex justify-between items-center shadow-md z-10 print:hidden">
-        <h1 className="text-xl font-bold flex items-center gap-2">
-          🎬 영화연구학교 교수학습과정안 작성기
-        </h1>
-        <div className="flex gap-3 text-sm">
-          <button onClick={exportToJson} className="flex items-center gap-1 bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded transition">
-            <Download size={16} /> 파일 저장
-          </button>
-          <button onClick={() => fileInputRef.current.click()} className="flex items-center gap-1 bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded transition">
-            <Upload size={16} /> 불러오기
-          </button>
-          <input type="file" ref={fileInputRef} onChange={importFromJson} accept=".json" className="hidden" />
-          <button onClick={triggerPrint} className="flex items-center gap-1 bg-blue-600 hover:bg-blue-500 px-3 py-2 rounded transition font-bold shadow-lg">
-            <Printer size={16} /> 인쇄 및 PDF
-          </button>
-        </div>
-      </header>
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
 
-      {/* Main Content Area */}
-      <div className="flex flex-1 overflow-hidden">
-        
-        {/* Left Pane: Input Forms */}
-        <aside className="w-1/2 p-6 overflow-y-auto border-r border-slate-300 bg-slate-50 print:hidden shadow-inner">
-          
-          {/* Tab Navigation */}
-          <div className="flex gap-2 mb-6 bg-slate-200 p-1.5 rounded-xl shadow-sm">
-            {[{id:'overview', label:'수업 개요', icon:BookText}, {id:'evaluation', label:'평가 계획', icon:ClipboardList}, {id:'activities', label:'교수학습 활동', icon:LayoutTemplate}].map(tab => (
-              <button 
-                key={tab.id} 
-                onClick={() => setActiveTab(tab.id)} 
-                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold transition-all ${activeTab === tab.id ? 'bg-white shadow-md text-slate-900' : 'text-slate-500 hover:bg-slate-300'}`}
-              >
-                <tab.icon size={18} /> {tab.label}
-              </button>
-            ))}
-          </div>
+        // 아이콘 컴포넌트 (lucide-react 대체)
+        const Icon = ({ children, size = 16, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {children}
+            </svg>
+        );
+        const DownloadIcon = (p) => <Icon {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></Icon>;
+        const UploadIcon = (p) => <Icon {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></Icon>;
+        const PrinterIcon = (p) => <Icon {...p}><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></Icon>;
+        const BookTextIcon = (p) => <Icon {...p}><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h6"/><path d="M8 11h8"/></Icon>;
+        const ClipboardListIcon = (p) => <Icon {...p}><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></Icon>;
+        const LayoutTemplateIcon = (p) => <Icon {...p}><rect x="3" y="3" width="18" height="7" rx="2" ry="2"/><rect x="3" y="14" width="7" height="7" rx="1" ry="1"/><rect x="14" y="14" width="7" height="7" rx="1" ry="1"/></Icon>;
+        const ChevronRightIcon = (p) => <Icon {...p}><polyline points="9 18 15 12 9 6"/></Icon>;
+        const LightbulbIcon = (p) => <Icon {...p}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.9 1.2 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></Icon>;
 
-          <div className="space-y-6">
-            {activeTab === 'overview' && (
-              <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
-                <div className="grid grid-cols-3 gap-4">
-                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1">학년</label>
-                    <input type="text" value={lessonData.grade} onChange={(e) => handleInputChange('grade', e.target.value)} className="w-full p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="예: 5학년"/>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1">학기</label>
-                    <input type="text" value={lessonData.semester} onChange={(e) => handleInputChange('semester', e.target.value)} className="w-full p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="예: 1학기"/>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1">교과</label>
-                    <input type="text" value={lessonData.subject} onChange={(e) => handleInputChange('subject', e.target.value)} className="w-full p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="예: 국어"/>
-                  </div>
+        const LEARNING_MODELS = {
+          '감상': [{ step: '매체 주제 인식하기' }, { step: '매체 장면 탐색하기' }, { step: '매체 의미 해석하기' }, { step: '매체 의미 확장하기' }],
+          '제작': [{ step: '매체 주제 설정하기' }, { step: '매체 제작 계획 세우기' }, { step: '매체 제작하기' }, { step: '성찰 및 공유하기' }],
+          '체험': [{ step: '매체 체험 주제 인식하기' }, { step: '매체 체험 활동 계획하기' }, { step: '매체 체험하기' }, { step: '매체 체험 확장하기' }]
+        };
+
+        const ACTIVITY_EXAMPLES = {
+          '감상': {
+            '매체 주제 인식하기': { teacher: '• 영화 포스터나 예고편을 제시하여 학습 동기 유발하기\n• 감상 목적 및 관점 제시하기', student: '• 포스터와 예고편을 보고 영화의 줄거리 예상해보기\n• 감상 관점 확인하기' },
+            '매체 장면 탐색하기': { teacher: '• 핵심 장면을 제시하며 질문하기\n• 카메라 각도, 조명, 소리 등 시각/청각 요소 탐색 안내하기', student: '• 인상 깊었던 장면을 선택하고 그 이유 말하기\n• 인물의 표정과 행동 변화 관찰하기' },
+            '매체 의미 해석하기': { teacher: '• 등장인물의 행동이 주는 메시지에 대해 모둠 토의 안내하기\n• 다양한 해석을 존중하도록 지도하기', student: '• 모둠원들과 영화의 주제와 상징적 의미에 대해 토의하기\n• 자신의 관점과 친구의 관점 비교하기' },
+            '매체 의미 확장하기': { teacher: '• 영화 속 주제를 우리의 일상생활과 연결 짓도록 발문하기\n• 감상 결과 정리 안내하기', student: '• 감상 후 느낀 점을 다양한 방식(글, 그림 등)으로 표현하고 발표하기' }
+          },
+          '제작': {
+            '매체 주제 설정하기': { teacher: '• 주변의 다양한 소재 브레인스토밍 안내하기\n• 영화 제작 목적과 과제 안내하기', student: '• 모둠별 회의를 통해 영화 주제 정하기\n• 전달하고자 하는 핵심 메시지 설정하기' },
+            '매체 제작 계획 세우기': { teacher: '• 이야기 3단 구조(처음-가운데-끝) 구상 안내하기\n• 스토리보드 양식 제공 및 작성법 설명하기', student: '• 스토리보드 및 촬영 계획 작성하기\n• 모둠원 간 역할(감독, 배우, 촬영 등) 분담하기' },
+            '매체 제작하기': { teacher: '• 태블릿 PC 등 촬영 장비 활용법 안내하기\n• 촬영 시 안전 유의사항 지도하기', student: '• 계획에 따라 연기 및 영상 촬영하기\n• 필요한 소리와 배경음악 편집하기' },
+            '성찰 및 공유하기': { teacher: '• 학급 작품 상영회 운영하기\n• 상호 피드백을 위한 평가 기준 안내하기', student: '• 완성된 작품 감상 및 소감 나누기\n• 제작 과정에서 겪은 어려움과 배운 점 성찰하기' }
+          },
+          '체험': {
+            '매체 체험 주제 인식하기': { teacher: '• 방문할 영화 문화 공간(영화제, 영화관 등) 소개하기\n• 체험 활동의 목적 안내하기', student: '• 체험 장소 및 관련 직업 사전 조사하기\n• 체험 활동 중 알아보고 싶은 질문 만들기' },
+            '매체 체험 활동 계획하기': { teacher: '• 올바른 관람 예절 및 안전 수칙 지도하기\n• 모둠별 체험 미션 부여하기', student: '• 체험 활동 계획서 작성하기\n• 모둠 내 역할 정하기 및 규칙 확인하기' },
+            '매체 체험하기': { teacher: '• 현장 인솔 및 활동 진행 상황 점검하기\n• 시설물 관찰 및 직업군 탐색 활동 안내하기', student: '• 영화 관람 및 체험 공간 탐방하기\n• 현장 활동 내용 관찰 및 기록(사진 촬영 등)하기' },
+            '매체 체험 확장하기': { teacher: '• 체험 후 경험을 공유할 수 있는 토의 시간 마련하기\n• 다음 학습(감상, 제작)과의 연계 안내하기', student: '• 체험을 통해 새롭게 알게 된 점 공유하기\n• 결과 보고서 작성 및 모둠별 발표하기' }
+          }
+        };
+
+        const App = () => {
+          const [lessonData, setLessonData] = useState({
+            domain: '감상', grade: '5학년', semester: '1학기', subject: '국어',
+            unit: '', date: '', target: '', teacher: '', objective: '', intention: '',
+            evaluation: { standard: '', methods: { good: '', normal: '', try: '' } },
+            learningActivities: LEARNING_MODELS['감상'].map(model => ({ ...model, teacherActivity: '', studentActivity: '' }))
+          });
+
+          const [activeTab, setActiveTab] = useState('overview');
+          const [showExamples, setShowExamples] = useState({});
+          const fileInputRef = useRef(null);
+
+          useEffect(() => {
+            const currentModels = LEARNING_MODELS[lessonData.domain];
+            setLessonData(prev => ({
+              ...prev,
+              learningActivities: currentModels.map(model => ({ ...model, teacherActivity: '', studentActivity: '' }))
+            }));
+            setShowExamples({});
+          }, [lessonData.domain]);
+
+          const handleInputChange = (field, value) => {
+            setLessonData(prev => ({ ...prev, [field]: value }));
+          };
+
+          const handleNestedInputChange = (category, field, value) => {
+            setLessonData(prev => ({
+              ...prev,
+              [category]: { ...prev[category], [field]: value }
+            }));
+          };
+
+          const handleEvalMethodChange = (level, value) => {
+            setLessonData(prev => ({
+              ...prev,
+              evaluation: {
+                ...prev.evaluation,
+                methods: { ...prev.evaluation.methods, [level]: value }
+              }
+            }));
+          };
+
+          const handleActivityChange = (index, field, value) => {
+            const newActs = [...lessonData.learningActivities];
+            newActs[index][field] = value;
+            setLessonData(prev => ({ ...prev, learningActivities: newActs }));
+          };
+
+          const appendExample = (index, field, text) => {
+            const currentText = lessonData.learningActivities[index][field];
+            const newText = currentText ? `${currentText}\n\n${text}` : text;
+            handleActivityChange(index, field, newText);
+          };
+
+          const triggerPrint = () => window.print();
+
+          const exportToJson = () => {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(lessonData));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "영화수업_과정안.json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+          };
+
+          const importFromJson = (event) => {
+            const file = event.target.files[0];
+            if (file) {
+              const reader = new FileReader();
+              reader.onload = (e) => {
+                try {
+                  const importedData = JSON.parse(e.target.result);
+                  setLessonData(importedData);
+                } catch (error) {
+                  console.error("파일 파싱 오류", error);
+                }
+              };
+              reader.readAsText(file);
+            }
+          };
+
+          return (
+            <div className="flex flex-col h-screen overflow-hidden">
+              <header className="print-hidden bg-slate-900 text-white p-4 flex justify-between items-center shadow-md z-10">
+                <h1 className="text-xl font-bold flex items-center gap-2">
+                  🎬 영화연구학교 교수학습과정안 작성기
+                </h1>
+                <div className="flex gap-3 text-sm">
+                  <button onClick={exportToJson} className="flex items-center gap-1 bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded transition">
+                    <DownloadIcon /> 파일 저장
+                  </button>
+                  <button onClick={() => fileInputRef.current.click()} className="flex items-center gap-1 bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded transition">
+                    <UploadIcon /> 불러오기
+                  </button>
+                  <input type="file" ref={fileInputRef} onChange={importFromJson} accept=".json" className="hidden" />
+                  <button onClick={triggerPrint} className="flex items-center gap-1 bg-blue-600 hover:bg-blue-500 px-3 py-2 rounded transition font-bold shadow-lg">
+                    <PrinterIcon /> 인쇄 및 PDF
+                  </button>
                 </div>
+              </header>
 
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-blue-600 mb-1">활동 영역 (필수)</label>
-                    <select value={lessonData.domain} onChange={(e) => handleInputChange('domain', e.target.value)} className="w-full p-2 border-2 border-blue-200 rounded font-bold text-blue-800 bg-blue-50 focus:border-blue-500 outline-none">
-                      <option value="감상">감상 영역</option>
-                      <option value="제작">제작 영역</option>
-                      <option value="체험">체험 영역</option>
-                    </select>
-                  </div>
-                  <div className="col-span-2">
-                    <label className="block text-xs font-bold text-slate-500 mb-1">단원명</label>
-                    <input type="text" value={lessonData.unit} onChange={(e) => handleInputChange('unit', e.target.value)} className="w-full p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="단원명을 입력하세요"/>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-4">
-                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1">일시</label>
-                    <input type="text" value={lessonData.date} onChange={(e) => handleInputChange('date', e.target.value)} className="w-full p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="예: 2026. 4. 2. (목)"/>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1">대상(장소)</label>
-                    <input type="text" value={lessonData.target} onChange={(e) => handleInputChange('target', e.target.value)} className="w-full p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="예: 5학년 1반(교실)"/>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1">수업자</label>
-                    <input type="text" value={lessonData.teacher} onChange={(e) => handleInputChange('teacher', e.target.value)} className="w-full p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="성함 입력"/>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">학습 목표</label>
-                  <textarea value={lessonData.objective} onChange={(e) => handleInputChange('objective', e.target.value)} className="w-full p-3 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none resize-none h-20" placeholder="수업을 통해 도달할 목표를 입력하세요."/>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">본시 수업의 의도</label>
-                  <textarea value={lessonData.intention} onChange={(e) => handleInputChange('intention', e.target.value)} className="w-full p-3 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none resize-none h-32" placeholder="교과 및 영화 교육과정 성취기준 달성을 위한 의도를 작성해주세요."/>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'evaluation' && (
-              <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
-                <div className="bg-slate-50 p-4 rounded-lg border border-slate-200">
-                  <h3 className="font-bold text-slate-700 mb-3 flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-slate-500"></div>성취 기준 및 평가 계획</h3>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-xs text-slate-500 mb-1">평가 요소 (성취기준 등)</label>
-                      <input type="text" value={lessonData.evaluation.standard} onChange={(e) => handleNestedInputChange('evaluation', 'standard', e.target.value)} className="w-full p-2 text-sm border border-slate-300 rounded" placeholder="평가할 성취기준이나 요소를 입력하세요."/>
-                    </div>
-                    <div className="grid grid-cols-3 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-blue-600 mb-1">잘함</label>
-                        <textarea value={lessonData.evaluation.methods.good} onChange={(e) => handleEvalMethodChange('good', e.target.value)} className="w-full p-2 text-xs border border-blue-200 rounded h-24 resize-none" placeholder="우수 도달 기준"/>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-green-600 mb-1">보통</label>
-                        <textarea value={lessonData.evaluation.methods.normal} onChange={(e) => handleEvalMethodChange('normal', e.target.value)} className="w-full p-2 text-xs border border-green-200 rounded h-24 resize-none" placeholder="보통 도달 기준"/>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-orange-500 mb-1">노력요함</label>
-                        <textarea value={lessonData.evaluation.methods.try} onChange={(e) => handleEvalMethodChange('try', e.target.value)} className="w-full p-2 text-xs border border-orange-200 rounded h-24 resize-none" placeholder="미흡 도달 기준"/>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'activities' && (
-              <div className="space-y-4">
-                {/* Visual Flowchart */}
-                <div className="bg-slate-800 p-4 rounded-2xl shadow-md text-white mb-6">
-                  <h3 className="text-xs font-bold text-slate-300 mb-3 flex items-center gap-2">
-                    <span className="bg-blue-500 px-2 py-0.5 rounded text-white">{lessonData.domain} 영역</span> 학습 모형 전개도
-                  </h3>
-                  <div className="flex items-center overflow-x-auto pb-2 custom-scrollbar">
-                    {LEARNING_MODELS[lessonData.domain].map((model, idx) => (
-                      <React.Fragment key={idx}>
-                        <div className="bg-slate-700 px-3 py-2 rounded-lg border border-slate-600 whitespace-nowrap text-slate-100 shadow-sm flex items-center gap-2 text-sm">
-                          <span className="bg-slate-900 text-slate-300 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold">{idx + 1}</span>
-                          {model.step}
-                        </div>
-                        {idx < LEARNING_MODELS[lessonData.domain].length - 1 && (
-                          <ChevronRight size={18} className="text-slate-500 flex-shrink-0 mx-1" />
-                        )}
-                      </React.Fragment>
+              <div className="flex flex-1 overflow-hidden h-full">
+                <aside className="print-hidden w-1/2 p-6 overflow-y-auto border-r border-slate-300 bg-slate-50 shadow-inner">
+                  <div className="flex gap-2 mb-6 bg-slate-200 p-1.5 rounded-xl shadow-sm">
+                    {[{id:'overview', label:'수업 개요', icon:BookTextIcon}, {id:'evaluation', label:'평가 계획', icon:ClipboardListIcon}, {id:'activities', label:'교수학습 활동', icon:LayoutTemplateIcon}].map(tab => (
+                      <button 
+                        key={tab.id} 
+                        onClick={() => setActiveTab(tab.id)} 
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold transition-all ${activeTab === tab.id ? 'bg-white shadow-md text-slate-900' : 'text-slate-500 hover:bg-slate-300'}`}
+                      >
+                        <tab.icon size={18} /> {tab.label}
+                      </button>
                     ))}
                   </div>
-                </div>
 
-                {/* Activity Forms */}
-                {lessonData.learningActivities.map((act, i) => (
-                  <div key={i} className="border border-slate-200 rounded-xl overflow-hidden shadow-sm bg-white transition-all hover:border-blue-300">
-                    <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex justify-between items-center">
-                      <span className="font-bold text-slate-800 flex items-center gap-2">
-                        <span className="bg-slate-800 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs">{i + 1}</span>
-                        {act.step}
-                      </span>
-                      <button 
-                        onClick={() => setShowExamples(prev => ({...prev, [i]: !prev[i]}))} 
-                        className={`text-xs flex items-center gap-1 font-bold px-2 py-1 rounded transition ${showExamples[i] ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}`}
-                      >
-                        <Lightbulb size={14} /> 예시 보기
-                      </button>
-                    </div>
+                  <div className="space-y-6">
+                    {activeTab === 'overview' && (
+                      <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+                        <div className="grid grid-cols-3 gap-4">
+                           <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">학년</label>
+                            <input type="text" value={lessonData.grade} onChange={(e) => handleInputChange('grade', e.target.value)} className="w-full p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="예: 5학년"/>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">학기</label>
+                            <input type="text" value={lessonData.semester} onChange={(e) => handleInputChange('semester', e.target.value)} className="w-full p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="예: 1학기"/>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">교과</label>
+                            <input type="text" value={lessonData.subject} onChange={(e) => handleInputChange('subject', e.target.value)} className="w-full p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="예: 국어"/>
+                          </div>
+                        </div>
 
-                    {showExamples[i] && ACTIVITY_EXAMPLES[lessonData.domain][act.step] && (
-                      <div className="bg-amber-50 p-4 text-sm border-b border-amber-100 grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-3 gap-4">
+                          <div>
+                            <label className="block text-xs font-bold text-blue-600 mb-1">활동 영역 (필수)</label>
+                            <select value={lessonData.domain} onChange={(e) => handleInputChange('domain', e.target.value)} className="w-full p-2 border-2 border-blue-200 rounded font-bold text-blue-800 bg-blue-50 focus:border-blue-500 outline-none">
+                              <option value="감상">감상 영역</option>
+                              <option value="제작">제작 영역</option>
+                              <option value="체험">체험 영역</option>
+                            </select>
+                          </div>
+                          <div className="col-span-2">
+                            <label className="block text-xs font-bold text-slate-500 mb-1">단원명</label>
+                            <input type="text" value={lessonData.unit} onChange={(e) => handleInputChange('unit', e.target.value)} className="w-full p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="단원명을 입력하세요"/>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-4">
+                           <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">일시</label>
+                            <input type="text" value={lessonData.date} onChange={(e) => handleInputChange('date', e.target.value)} className="w-full p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="예: 2026. 4. 2. (목)"/>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">대상(장소)</label>
+                            <input type="text" value={lessonData.target} onChange={(e) => handleInputChange('target', e.target.value)} className="w-full p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="예: 5학년 1반(교실)"/>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">수업자</label>
+                            <input type="text" value={lessonData.teacher} onChange={(e) => handleInputChange('teacher', e.target.value)} className="w-full p-2 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="성함 입력"/>
+                          </div>
+                        </div>
+
                         <div>
-                          <div className="font-bold text-amber-800 mb-1 text-xs">교사 활동 예시</div>
-                          <div className="text-slate-700 whitespace-pre-wrap text-xs bg-white p-2 rounded border border-amber-200">{ACTIVITY_EXAMPLES[lessonData.domain][act.step].teacher}</div>
-                          <button onClick={() => appendExample(i, 'teacherActivity', ACTIVITY_EXAMPLES[lessonData.domain][act.step].teacher)} className="mt-2 text-[11px] bg-amber-600 text-white px-2 py-1 rounded hover:bg-amber-700 w-full">+ 아래 입력창에 추가</button>
+                          <label className="block text-xs font-bold text-slate-500 mb-1">학습 목표</label>
+                          <textarea value={lessonData.objective} onChange={(e) => handleInputChange('objective', e.target.value)} className="w-full p-3 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none resize-none h-20" placeholder="수업을 통해 도달할 목표를 입력하세요."/>
                         </div>
                         <div>
-                          <div className="font-bold text-amber-800 mb-1 text-xs">학생 활동 예시</div>
-                          <div className="text-slate-700 whitespace-pre-wrap text-xs bg-white p-2 rounded border border-amber-200">{ACTIVITY_EXAMPLES[lessonData.domain][act.step].student}</div>
-                          <button onClick={() => appendExample(i, 'studentActivity', ACTIVITY_EXAMPLES[lessonData.domain][act.step].student)} className="mt-2 text-[11px] bg-amber-600 text-white px-2 py-1 rounded hover:bg-amber-700 w-full">+ 아래 입력창에 추가</button>
+                          <label className="block text-xs font-bold text-slate-500 mb-1">본시 수업의 의도</label>
+                          <textarea value={lessonData.intention} onChange={(e) => handleInputChange('intention', e.target.value)} className="w-full p-3 border border-slate-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none resize-none h-32" placeholder="교과 및 영화 교육과정 성취기준 달성을 위한 의도를 작성해주세요."/>
                         </div>
                       </div>
                     )}
 
-                    <div className="p-4 grid grid-cols-2 gap-4 bg-white">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-500 mb-2">교사 활동</label>
-                        <textarea 
-                          value={act.teacherActivity} 
-                          onChange={(e) => handleActivityChange(i, 'teacherActivity', e.target.value)}
-                          className="w-full border border-slate-300 rounded p-2 text-sm focus:ring-1 focus:ring-blue-500 outline-none resize-none h-32" 
-                          placeholder="교사의 발문 및 안내 사항"
-                        />
+                    {activeTab === 'evaluation' && (
+                      <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+                        <div className="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                          <h3 className="font-bold text-slate-700 mb-3 flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-slate-500"></div>성취 기준 및 평가 계획</h3>
+                          <div className="space-y-4">
+                            <div>
+                              <label className="block text-xs text-slate-500 mb-1">평가 요소 (성취기준 등)</label>
+                              <input type="text" value={lessonData.evaluation.standard} onChange={(e) => handleNestedInputChange('evaluation', 'standard', e.target.value)} className="w-full p-2 text-sm border border-slate-300 rounded" placeholder="평가할 성취기준이나 요소를 입력하세요."/>
+                            </div>
+                            <div className="grid grid-cols-3 gap-3">
+                              <div>
+                                <label className="block text-xs font-bold text-blue-600 mb-1">잘함</label>
+                                <textarea value={lessonData.evaluation.methods.good} onChange={(e) => handleEvalMethodChange('good', e.target.value)} className="w-full p-2 text-xs border border-blue-200 rounded h-24 resize-none" placeholder="우수 도달 기준"/>
+                              </div>
+                              <div>
+                                <label className="block text-xs font-bold text-green-600 mb-1">보통</label>
+                                <textarea value={lessonData.evaluation.methods.normal} onChange={(e) => handleEvalMethodChange('normal', e.target.value)} className="w-full p-2 text-xs border border-green-200 rounded h-24 resize-none" placeholder="보통 도달 기준"/>
+                              </div>
+                              <div>
+                                <label className="block text-xs font-bold text-orange-500 mb-1">노력요함</label>
+                                <textarea value={lessonData.evaluation.methods.try} onChange={(e) => handleEvalMethodChange('try', e.target.value)} className="w-full p-2 text-xs border border-orange-200 rounded h-24 resize-none" placeholder="미흡 도달 기준"/>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-500 mb-2">학생 활동 및 예상 반응</label>
-                        <textarea 
-                          value={act.studentActivity} 
-                          onChange={(e) => handleActivityChange(i, 'studentActivity', e.target.value)}
-                          className="w-full border border-slate-300 rounded p-2 text-sm focus:ring-1 focus:ring-blue-500 outline-none resize-none h-32" 
-                          placeholder="학생들의 활동 내용 및 예상되는 반응"
-                        />
+                    )}
+
+                    {activeTab === 'activities' && (
+                      <div className="space-y-4">
+                        <div className="bg-slate-800 p-4 rounded-2xl shadow-md text-white mb-6">
+                          <h3 className="text-xs font-bold text-slate-300 mb-3 flex items-center gap-2">
+                            <span className="bg-blue-500 px-2 py-0.5 rounded text-white">{lessonData.domain} 영역</span> 학습 모형 전개도
+                          </h3>
+                          <div className="flex items-center overflow-x-auto pb-2 custom-scrollbar">
+                            {LEARNING_MODELS[lessonData.domain].map((model, idx) => (
+                              <React.Fragment key={idx}>
+                                <div className="bg-slate-700 px-3 py-2 rounded-lg border border-slate-600 whitespace-nowrap text-slate-100 shadow-sm flex items-center gap-2 text-sm">
+                                  <span className="bg-slate-900 text-slate-300 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold">{idx + 1}</span>
+                                  {model.step}
+                                </div>
+                                {idx < LEARNING_MODELS[lessonData.domain].length - 1 && (
+                                  <ChevronRightIcon size={18} className="text-slate-500 flex-shrink-0 mx-1" />
+                                )}
+                              </React.Fragment>
+                            ))}
+                          </div>
+                        </div>
+
+                        {lessonData.learningActivities.map((act, i) => (
+                          <div key={i} className="border border-slate-200 rounded-xl overflow-hidden shadow-sm bg-white transition-all hover:border-blue-300">
+                            <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex justify-between items-center">
+                              <span className="font-bold text-slate-800 flex items-center gap-2">
+                                <span className="bg-slate-800 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs">{i + 1}</span>
+                                {act.step}
+                              </span>
+                              <button 
+                                onClick={() => setShowExamples(prev => ({...prev, [i]: !prev[i]}))} 
+                                className={`text-xs flex items-center gap-1 font-bold px-2 py-1 rounded transition ${showExamples[i] ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}`}
+                              >
+                                <LightbulbIcon size={14} /> 예시 보기
+                              </button>
+                            </div>
+
+                            {showExamples[i] && ACTIVITY_EXAMPLES[lessonData.domain][act.step] && (
+                              <div className="bg-amber-50 p-4 text-sm border-b border-amber-100 grid grid-cols-2 gap-4">
+                                <div>
+                                  <div className="font-bold text-amber-800 mb-1 text-xs">교사 활동 예시</div>
+                                  <div className="text-slate-700 whitespace-pre-wrap text-xs bg-white p-2 rounded border border-amber-200">{ACTIVITY_EXAMPLES[lessonData.domain][act.step].teacher}</div>
+                                  <button onClick={() => appendExample(i, 'teacherActivity', ACTIVITY_EXAMPLES[lessonData.domain][act.step].teacher)} className="mt-2 text-[11px] bg-amber-600 text-white px-2 py-1 rounded hover:bg-amber-700 w-full">+ 아래 입력창에 추가</button>
+                                </div>
+                                <div>
+                                  <div className="font-bold text-amber-800 mb-1 text-xs">학생 활동 예시</div>
+                                  <div className="text-slate-700 whitespace-pre-wrap text-xs bg-white p-2 rounded border border-amber-200">{ACTIVITY_EXAMPLES[lessonData.domain][act.step].student}</div>
+                                  <button onClick={() => appendExample(i, 'studentActivity', ACTIVITY_EXAMPLES[lessonData.domain][act.step].student)} className="mt-2 text-[11px] bg-amber-600 text-white px-2 py-1 rounded hover:bg-amber-700 w-full">+ 아래 입력창에 추가</button>
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="p-4 grid grid-cols-2 gap-4 bg-white">
+                              <div>
+                                <label className="block text-xs font-bold text-slate-500 mb-2">교사 활동</label>
+                                <textarea 
+                                  value={act.teacherActivity} 
+                                  onChange={(e) => handleActivityChange(i, 'teacherActivity', e.target.value)}
+                                  className="w-full border border-slate-300 rounded p-2 text-sm focus:ring-1 focus:ring-blue-500 outline-none resize-none h-32" 
+                                  placeholder="교사의 발문 및 안내 사항"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-bold text-slate-500 mb-2">학생 활동 및 예상 반응</label>
+                                <textarea 
+                                  value={act.studentActivity} 
+                                  onChange={(e) => handleActivityChange(i, 'studentActivity', e.target.value)}
+                                  className="w-full border border-slate-300 rounded p-2 text-sm focus:ring-1 focus:ring-blue-500 outline-none resize-none h-32" 
+                                  placeholder="학생들의 활동 내용 및 예상되는 반응"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    </div>
+                    )}
                   </div>
-                ))}
+                </aside>
+
+                <main className="w-1/2 print:w-full bg-slate-300 overflow-y-auto flex justify-center py-8 print:py-0 print:bg-white relative">
+                  <div className="w-[210mm] min-h-[297mm] bg-white p-[20mm] shadow-2xl print:shadow-none text-black print:p-0">
+                    <div className="text-center mb-8">
+                      <h2 className="text-lg text-slate-600 font-medium tracking-widest mb-1">영화로 세상과 소통하는 우리들</h2>
+                      <h1 className="text-3xl font-bold border-b-2 border-black inline-block pb-2 px-8">교수학습 과정안</h1>
+                    </div>
+
+                    <h3 className="font-bold text-lg mb-2">1. 수업의 개요</h3>
+                    <table className="w-full border-2 border-black text-sm mb-8">
+                      <tbody>
+                        <tr className="border-b border-black">
+                          <th className="bg-slate-100 p-2 w-[15%] border-r border-black font-bold">학년/학기</th>
+                          <td className="p-2 w-[35%] border-r border-black">{lessonData.grade} / {lessonData.semester}</td>
+                          <th className="bg-slate-100 p-2 w-[15%] border-r border-black font-bold">교과</th>
+                          <td className="p-2 w-[35%]">{lessonData.subject}</td>
+                        </tr>
+                        <tr className="border-b border-black">
+                          <th className="bg-slate-100 p-2 border-r border-black font-bold">단원명</th>
+                          <td className="p-2 border-r border-black">{lessonData.unit}</td>
+                          <th className="bg-slate-100 p-2 border-r border-black font-bold">일시</th>
+                          <td className="p-2">{lessonData.date}</td>
+                        </tr>
+                        <tr className="border-b border-black">
+                          <th className="bg-slate-100 p-2 border-r border-black font-bold">대상(장소)</th>
+                          <td className="p-2 border-r border-black">{lessonData.target}</td>
+                          <th className="bg-slate-100 p-2 border-r border-black font-bold">수업자</th>
+                          <td className="p-2">{lessonData.teacher}</td>
+                        </tr>
+                        <tr className="border-b border-black">
+                          <th className="bg-slate-100 p-2 border-r border-black font-bold">학습 목표</th>
+                          <td colSpan="3" className="p-3 whitespace-pre-wrap">{lessonData.objective}</td>
+                        </tr>
+                        <tr>
+                          <th className="bg-slate-100 p-2 border-r border-black font-bold">수업 의도</th>
+                          <td colSpan="3" className="p-3 whitespace-pre-wrap">{lessonData.intention}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <h3 className="font-bold text-lg mb-2">2. 평가 계획</h3>
+                    <table className="w-full border-2 border-black text-sm mb-8">
+                      <tbody>
+                        <tr className="border-b border-black bg-slate-100">
+                          <th className="p-2 border-r border-black w-[25%] font-bold">평가 요소(성취기준)</th>
+                          <th className="p-2 border-r border-black w-[25%] font-bold text-blue-700">잘함</th>
+                          <th className="p-2 border-r border-black w-[25%] font-bold text-green-700">보통</th>
+                          <th className="p-2 font-bold text-orange-600 w-[25%]">노력요함</th>
+                        </tr>
+                        <tr>
+                          <td className="p-3 border-r border-black whitespace-pre-wrap align-top">{lessonData.evaluation.standard}</td>
+                          <td className="p-3 border-r border-black whitespace-pre-wrap align-top">{lessonData.evaluation.methods.good}</td>
+                          <td className="p-3 border-r border-black whitespace-pre-wrap align-top">{lessonData.evaluation.methods.normal}</td>
+                          <td className="p-3 whitespace-pre-wrap align-top">{lessonData.evaluation.methods.try}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <h3 className="font-bold text-lg mb-2">3. 교수학습 활동 <span className="text-sm font-normal text-slate-500 ml-2">[{lessonData.domain} 중심 학습 모형]</span></h3>
+                    <table className="w-full border-2 border-black text-sm">
+                      <thead>
+                        <tr className="bg-slate-100 border-b border-black">
+                          <th className="p-2 border-r border-black w-[20%] font-bold">학습 단계</th>
+                          <th className="p-2 border-r border-black w-[40%] font-bold">교사 활동</th>
+                          <th className="p-2 w-[40%] font-bold">학생 활동 및 예상 반응</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {lessonData.learningActivities.map((act, i) => (
+                          <tr key={i} className="border-b border-slate-300 last:border-0">
+                            <td className="p-3 border-r border-black font-bold text-center bg-slate-50 align-top">{act.step}</td>
+                            <td className="p-3 border-r border-black whitespace-pre-wrap align-top leading-relaxed">{act.teacherActivity}</td>
+                            <td className="p-3 whitespace-pre-wrap align-top leading-relaxed">{act.studentActivity}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </main>
               </div>
-            )}
-          </div>
-        </aside>
-
-        <main className="w-1/2 print:w-full bg-slate-300 overflow-y-auto flex justify-center py-8 print:py-0 print:bg-white relative">
-          <div className="w-[210mm] min-h-[297mm] bg-white p-[20mm] shadow-2xl print:shadow-none text-black print:p-0">
-            
-            <div className="text-center mb-8">
-              <h2 className="text-lg text-slate-600 font-medium tracking-widest mb-1">영화로 세상과 소통하는 우리들</h2>
-              <h1 className="text-3xl font-bold border-b-2 border-black inline-block pb-2 px-8">교수학습 과정안</h1>
             </div>
+          );
+        };
 
-            <h3 className="font-bold text-lg mb-2">1. 수업의 개요</h3>
-            <table className="w-full border-2 border-black text-sm mb-8">
-              <tbody>
-                <tr className="border-b border-black">
-                  <th className="bg-slate-100 p-2 w-[15%] border-r border-black font-bold">학년/학기</th>
-                  <td className="p-2 w-[35%] border-r border-black">{lessonData.grade} / {lessonData.semester}</td>
-                  <th className="bg-slate-100 p-2 w-[15%] border-r border-black font-bold">교과</th>
-                  <td className="p-2 w-[35%]">{lessonData.subject}</td>
-                </tr>
-                <tr className="border-b border-black">
-                  <th className="bg-slate-100 p-2 border-r border-black font-bold">단원명</th>
-                  <td className="p-2 border-r border-black">{lessonData.unit}</td>
-                  <th className="bg-slate-100 p-2 border-r border-black font-bold">일시</th>
-                  <td className="p-2">{lessonData.date}</td>
-                </tr>
-                <tr className="border-b border-black">
-                  <th className="bg-slate-100 p-2 border-r border-black font-bold">대상(장소)</th>
-                  <td className="p-2 border-r border-black">{lessonData.target}</td>
-                  <th className="bg-slate-100 p-2 border-r border-black font-bold">수업자</th>
-                  <td className="p-2">{lessonData.teacher}</td>
-                </tr>
-                <tr className="border-b border-black">
-                  <th className="bg-slate-100 p-2 border-r border-black font-bold">학습 목표</th>
-                  <td colSpan="3" className="p-3 whitespace-pre-wrap">{lessonData.objective}</td>
-                </tr>
-                <tr>
-                  <th className="bg-slate-100 p-2 border-r border-black font-bold">수업 의도</th>
-                  <td colSpan="3" className="p-3 whitespace-pre-wrap">{lessonData.intention}</td>
-                </tr>
-              </tbody>
-            </table>
-
-            <h3 className="font-bold text-lg mb-2">2. 평가 계획</h3>
-            <table className="w-full border-2 border-black text-sm mb-8">
-              <tbody>
-                <tr className="border-b border-black bg-slate-100">
-                  <th className="p-2 border-r border-black w-[25%] font-bold">평가 요소(성취기준)</th>
-                  <th className="p-2 border-r border-black w-[25%] font-bold text-blue-700">잘함</th>
-                  <th className="p-2 border-r border-black w-[25%] font-bold text-green-700">보통</th>
-                  <th className="p-2 font-bold text-orange-600 w-[25%]">노력요함</th>
-                </tr>
-                <tr>
-                  <td className="p-3 border-r border-black whitespace-pre-wrap align-top">{lessonData.evaluation.standard}</td>
-                  <td className="p-3 border-r border-black whitespace-pre-wrap align-top">{lessonData.evaluation.methods.good}</td>
-                  <td className="p-3 border-r border-black whitespace-pre-wrap align-top">{lessonData.evaluation.methods.normal}</td>
-                  <td className="p-3 whitespace-pre-wrap align-top">{lessonData.evaluation.methods.try}</td>
-                </tr>
-              </tbody>
-            </table>
-
-            <h3 className="font-bold text-lg mb-2">3. 교수학습 활동 <span className="text-sm font-normal text-slate-500 ml-2">[{lessonData.domain} 중심 학습 모형]</span></h3>
-            <table className="w-full border-2 border-black text-sm">
-              <thead>
-                <tr className="bg-slate-100 border-b border-black">
-                  <th className="p-2 border-r border-black w-[20%] font-bold">학습 단계</th>
-                  <th className="p-2 border-r border-black w-[40%] font-bold">교사 활동</th>
-                  <th className="p-2 w-[40%] font-bold">학생 활동 및 예상 반응</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lessonData.learningActivities.map((act, i) => (
-                  <tr key={i} className="border-b border-slate-300 last:border-0">
-                    <td className="p-3 border-r border-black font-bold text-center bg-slate-50 align-top">{act.step}</td>
-                    <td className="p-3 border-r border-black whitespace-pre-wrap align-top leading-relaxed">{act.teacherActivity}</td>
-                    <td className="p-3 whitespace-pre-wrap align-top leading-relaxed">{act.studentActivity}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-          </div>
-        </main>
-
-      </div>
-    </div>
-  );
-};
-
-export default App;
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
